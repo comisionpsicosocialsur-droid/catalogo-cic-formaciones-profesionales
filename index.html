@@ -758,7 +758,7 @@ const CIC_DESC={
 };
 function cicCourse(id,title,kind,orden,extra){const k=KINDS[kind];const tm=temasFor(title);
  return Object.assign({id,inst:'cic',title,kind,type:k.type,mod:k.mod,cat:tm[0],temas:tm,priceMode:'consultar',price:'',estado:'publicado',art:k.art,created:'2026-10-20',desc:CIC_DESC[kind+'|'+title]||'',objetivos:'',destinatarios:'',docente:'',prog:[],req:'',ini:'',dur:'',horas:'',orden,destacado:false,clics:0,waMsg:''},extra||{})}
-const CIC_PRECIO={'Arte Terapia':'$ 5.000','Dinámicas Grupales':'$ 5.000','Educación Popular':'$ 35.000','Huellas':'$ 5.000','Introducción a PAP':'$ 5.000','Operador en Adicciones':'$ 40.000','Operador en Trabajo Social y Salud Mental':'$ 45.000','Preventores de Suicidio':'$ 30.000','Primeros Auxilios Psicológicos y Emocionales':'$ 40.000','Psicoeducación para Familias de Personas en Consumo':'$ 15.000','Salud Mental Adolescente':'$ 5.000'};
+const CIC_PRECIO={};
 function seedCIC(){const out=[];let o=0;
  out.push(cicCourse('cic-carrera','Psicología Social','carrera',o++,{destacado:true,dur:'3 años',abierta:true}));
  CIC_VIVO.forEach((t,n)=>out.push(cicCourse('cic-v'+String(n+1).padStart(2,'0'),t,'vivo',o++,Object.assign({destacado:t==='Primeros Auxilios Psicológicos y Emocionales'||t==='Operador en Adicciones'},CIC_PRECIO[t]?{priceMode:'monto',price:CIC_PRECIO[t]}:{}))));
@@ -833,7 +833,7 @@ function seed(){
  };
 }
 
-const KEY='cic-catalogo-v1';
+const KEY='cic-catalogo-v2';
 let D; try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!D||!D.inst||!D.ong){D=seed()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
