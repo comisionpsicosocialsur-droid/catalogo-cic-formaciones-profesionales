@@ -1005,7 +1005,7 @@ function seed(){
 }
 
 const KEY='cat-sanandres-v2';
-let D; try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+let D;
 if(!D||!D.inst||!D.ong){D=seed()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
 let AUTH=false;try{AUTH=sessionStorage.getItem('cpl-auth')==='1'}catch(e){}
@@ -2044,6 +2044,43 @@ const FORMS={
 };
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();FORMS[f.dataset.form](f)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)closeModal()});
+
+const SHEET_ID='1PGfKCT1ngvpgOLsunPrBRci9Z6QRYjw4B14wlToofaA';
+/* Planilla de Google: el instituto edita sus cursos y el catálogo los lee al abrirse */
+const ICON_ES={'libro':'book','mano':'hand','manos':'hands','música':'music','musica':'music','letras':'type','mano con corazón':'handheart','mano con corazon':'handheart','birrete':'graduation','celular':'phone','niños':'kids','ninos':'kids','libro con corazón':'bookheart','libro con corazon':'bookheart','adolescente':'teen','diseño':'design','diseno':'design','planilla':'grid','personas':'people','primeros auxilios':'cross','familia':'family','escudo':'shield','salvavidas':'lifebuoy','brote':'sprout','cerebro':'brain','video':'play','escuela':'school','vela':'candle','ciclo':'cycle','caminos':'crossroads','ojo':'eye','fe':'faith'};
+const SH_KEY=KEY+'-planilla';
+function shTxt(c){if(!c||c.v==null)return'';return typeof c.v==='string'?c.v.trim():(c.f!=null?String(c.f).trim():String(c.v))}
+function shDate(c){if(!c||c.v==null||c.v==='')return'';const m=String(c.v).match(/Date\((\d+),(\d+),(\d+)/);
+ if(m)return m[1]+'-'+String(+m[2]+1).padStart(2,'0')+'-'+String(+m[3]).padStart(2,'0');
+ const t=shTxt(c).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return t?t[3]+'-'+t[2].padStart(2,'0')+'-'+t[1].padStart(2,'0'):''}
+function shPrice(c){if(!c||c.v==null||c.v==='')return'';const n=typeof c.v==='number'?c.v:+String(c.v).replace(/[^0-9]/g,'');return n?'$ '+Math.round(n).toLocaleString('es-AR'):''}
+function shRows(r){const t=r&&r.table;if(!t)return null;const cols=t.cols.map(x=>(x.label||'').trim().toLowerCase());
+ return t.rows.map(row=>{const o={};(row.c||[]).forEach((c,k)=>{if(cols[k])o[cols[k]]=c});return o})}
+function shApply(data){const i=D.inst.find(x=>x.id===SOLO_ID);if(!i||!data)return;
+ if(data.inst){const v={};data.inst.forEach(r=>{const k=shTxt(r['dato']).toLowerCase();if(k)v[k]=shTxt(r['valor'])});
+  if(v['nombre']){if(v['nombre']!==i.name)i.de='de '+v['nombre'];i.name=v['nombre']}
+  if('descripción' in v&&v['descripción'])i.desc=v['descripción'];
+  if(v['whatsapp']){let d=v['whatsapp'].replace(/\D/g,'');if(d.startsWith('549'));else if(d.startsWith('54'))d='549'+d.slice(2);else{d=d.replace(/^0/,'');d='549'+d}i.wa=d}
+  if('instagram' in v)i.social=v['instagram']?[['Instagram',v['instagram']]]:[];
+  if(v['modalidad (portada)'])i.modTxt=v['modalidad (portada)'];}
+ if(data.cursos){let n=0;const out=[];
+  data.cursos.forEach(r=>{const t=shTxt(r['nombre del curso']);if(!t)return;if(/^no$/i.test(shTxt(r['mostrar'])))return;n++;
+   const ty=shTxt(r['tipo'])||'Curso';const p=shPrice(r['precio']);
+   const art=(ICON_ES[shTxt(r['ícono']).toLowerCase()]||'book');
+   out.push({id:SOLO_ID+'-'+n,inst:SOLO_ID,title:t,type:ty,cat:shTxt(r['categoría'])||'Cursos',mod:shTxt(r['modalidad y horario']),horas:'',dur:shTxt(r['duración']),ini:shDate(r['inicio']),
+    priceMode:p?'monto':'consultar',price:p,estado:'publicado',art:0,icon:art,created:'2026-12-17',desc:shTxt(r['descripción']),
+    prog:shTxt(r['temas (uno por línea)']).split(/\n+/).map(s=>s.trim()).filter(Boolean),req:'',orden:n,
+    waMsg:`Hola, quisiera recibir información sobre ${/^(Taller|Curso|Tecnicatura|Formación|Diplomatura|Carrera|Seminario) /i.test(t)?'el':ty==='Taller'?'el taller':ty==='Formación'?'la formación':ty==='Tecnicatura'?'la tecnicatura':ty==='Diplomatura'?'la diplomatura':ty==='Carrera'?'la carrera':'el curso'} ${t} ${i.de||('de '+i.name)}.`})});
+  if(out.length)D.courses=D.courses.filter(c=>c.inst!==SOLO_ID).concat(out);}
+}
+function shGet(sheet){return new Promise((ok,no)=>{const fn='__cplgv'+Math.random().toString(36).slice(2);const s=document.createElement('script');
+ const tm=setTimeout(()=>{delete window[fn];s.remove();no('timeout')},12000);
+ window[fn]=r=>{clearTimeout(tm);delete window[fn];s.remove();(r&&r.status==='ok')?ok(shRows(r)):no(r&&r.status)};
+ s.onerror=()=>{clearTimeout(tm);delete window[fn];no('error')};
+ s.src=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${fn}&headers=1&sheet=${encodeURIComponent(sheet)}&_=${Date.now()}`;document.head.appendChild(s)})}
+try{const c=JSON.parse(localStorage.getItem(SH_KEY)||'null');if(c)shApply(c)}catch(e){}
+Promise.all([shGet('Cursos'),shGet('Instituto').catch(()=>null)]).then(([cursos,inst])=>{const data={cursos,inst};shApply(data);
+ try{localStorage.setItem(SH_KEY,JSON.stringify(data))}catch(e){}render()}).catch(()=>{});
 
 route();
 Promise.race([document.fonts?document.fonts.ready:Promise.resolve(),new Promise(r=>setTimeout(r,2000))]).then(()=>{FONTS_OK=true;ART.clear();COVER.clear();if(!$('#modal').innerHTML)render()});
